@@ -1,13 +1,13 @@
 // Service worker de Rudimental + Warm-UP
 // Cambiá la versión cada vez que subas cambios grandes, para forzar la limpieza del caché viejo.
-const CACHE = 'rudimental-v2';
+const CACHE = 'rudimental-v3';
 
 const ARCHIVOS = [
   './',
   './index.html',
   './warm-up.html',
   './manifest.json',
-  './icon.svg'
+  './icon.png'
 ];
 
 // Instalación: guardar los archivos base (si alguno falta, no rompe la instalación)
