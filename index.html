@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rudimental</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1a1a1f">
@@ -88,9 +88,24 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   border-radius:10px;padding:12px 12px 10px;
 }
 .sec-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:9px}
-.seq-row{display:flex;flex-wrap:wrap;gap:5px}
+.seq-row{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:flex-end}
+/* cada bloque = un tiempo (negra) */
+.beat-grp{position:relative;display:flex;gap:3px;align-items:flex-end;padding:12px 6px 4px;border:1px solid var(--border);border-radius:8px;background:rgba(0,0,0,0.18)}
+.beat-n{position:absolute;top:2px;left:6px;font-size:8px;letter-spacing:1px;color:var(--dim);font-weight:700}
+.cell{display:flex;align-items:flex-end;gap:1px;position:relative;flex-direction:row;flex-wrap:wrap;width:min-content}
+.cell .fig{width:100%;text-align:center;font-size:10px;color:var(--dim);line-height:1;margin-top:2px;order:3}
+.gr{font-size:8px;font-weight:700;border:1px dashed var(--border);border-radius:4px;padding:1px 2px;margin-bottom:4px;opacity:0.8}
+.gr.gD{color:var(--blue)}.gr.gI{color:var(--red)}
+.sq.acc{border-width:2px}
+.sq.acc::before{content:'>';position:absolute;top:-11px;font-size:10px;font-weight:700;color:var(--gold)}
+.sq.rest{color:var(--dim);border-style:dotted}
+.rud-fig{font-size:11px;color:var(--muted);margin-top:6px}
+.tg{padding:5px 9px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;font-family:var(--sans)}
+.tg.on{color:var(--text);background:#2a2a32}
+.toggles{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
 .sq{
-  width:34px;height:34px;border-radius:6px;
+  position:relative;
+  width:30px;height:30px;border-radius:6px;
   display:flex;align-items:center;justify-content:center;
   font-size:13px;font-weight:700;
   border:1px solid var(--border);background:var(--s2);
@@ -248,7 +263,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
     <div class="bpm-badge">
       <input type="number" class="bpm-input" id="hBpm" value="80" min="30" max="300"
         onchange="setBpmFromInput(this.value)" oninput="onBpmTyping(this.value)">
-      <span class="bpm-u">BPM</span>
+      <span class="bpm-u">BPM ♩</span>
     </div>
   </div>
 </div>
@@ -268,10 +283,11 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
         <span class="cat-pill" id="catPill"></span>
         <span class="rud-num" id="rudNum"></span>
       </div>
+      <div class="rud-fig" id="rudFig"></div>
     </div>
 
     <div class="seq-box">
-      <div class="sec-lbl">Secuencia</div>
+      <div class="sec-lbl">Secuencia · cada bloque es un tiempo · &gt; acento · f flam · dd drag · z buzz · abajo, la figura (♩ ♪ 16 32 · 3 = tresillo · 6 = seisillo)</div>
       <div class="seq-row" id="seqRow"></div>
     </div>
 
@@ -302,6 +318,10 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
         </div>
         <button class="tap-btn" id="tapBtn" onclick="tapTempo()">TAP</button>
       </div>
+      <div class="toggles">
+        <button class="tg on" id="tgStrokes" onclick="toggleStrokes()">🥁 Golpes</button>
+        <button class="tg on" id="tgPulse" onclick="togglePulse()">♩ Pulso</button>
+      </div>
 
       <div class="fblock" id="fblock">
         <div class="bpm-row">
@@ -320,7 +340,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
           <div class="tf"><label>Inicio BPM</label><input type="number" id="tStart" value="60" min="30" max="300"></div>
           <div class="tf"><label>Objetivo BPM</label><input type="number" id="tTarget" value="120" min="30" max="300"></div>
           <div class="tf"><label>Incremento</label><input type="number" id="tStep" value="5" min="1" max="20"></div>
-          <div class="tf"><label>Compases</label><input type="number" id="tBars" value="4" min="1" max="32"></div>
+          <div class="tf"><label>Vueltas por paso</label><input type="number" id="tBars" value="4" min="1" max="32"></div>
         </div>
         <div class="tstat" id="tstat">—</div>
         <div class="tctrl">
@@ -343,65 +363,173 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 <script>
 const CATS = ["Redobles","Diddles","Flams","Drags"];
 const COL = {Redobles:"#7eb8c8",Diddles:"#e8b86d",Flams:"#e07878",Drags:"#7ec8a0"};
+
+// ── NOTACIÓN ──────────────────────────────────────────────────────────────────
+// Cada golpe: [f|d]?(R|L)[>]?[z]?/figura   ·   silencio: -/figura
+//   f = flam (1 nota de gracia)   d = drag (2 notas de gracia)   > = acento   z = buzz
+//   Figuras (en negras): 2=blanca 4=negra 8=corchea 8.=corchea con punto 16=semicorchea
+//   32=fusa  8t=tresillo de corchea  16t=tresillo de semicorchea (seisillo)  32t=tresillo de fusa
+// R = mano derecha (D), L = mano izquierda (I). El pulso del metrónomo es la negra.
+// Figuras y acentos según los 40 rudimentos internacionales de la PAS.
+const D32 = s => s.split(" ").map(h=>h+"/32").join(" ");   // diddles en fusas
+const D32T = s => s.split(" ").map(h=>h+"/32t").join(" ");
 const R = [
-  {id:1,cat:"Redobles",name:"Redoble Simple",seq:["D","I","D","I","D","I","D","I"],tip:"La base de todo. Asegurate de que D e I suenen igual de fuerte."},
-  {id:2,cat:"Redobles",name:"Double Stroke Roll",seq:["D","D","I","I","D","D","I","I"],tip:"Dos golpes seguidos. Relajá la muñeca para el rebote natural."},
-  {id:3,cat:"Redobles",name:"Redoble de 5",seq:["D","D","I","I","D"],tip:"Terminá siempre alternando con el siguiente. Contá en voz alta."},
-  {id:4,cat:"Redobles",name:"Redoble de 6",seq:["D","I","I","D","D","I"],tip:"Golpe simple, dos dobles y golpe simple. Acentuá el primero y el último."},
-  {id:5,cat:"Redobles",name:"Redoble de 7",seq:["D","D","I","I","D","D","I"],tip:"Empezá lento. El último golpe define el fraseo."},
-  {id:6,cat:"Redobles",name:"Redoble de 9",seq:["D","D","I","I","D","D","I","I","D"],tip:"Practicalo en grupos de 3+3+3."},
-  {id:7,cat:"Redobles",name:"Redoble de 10",seq:["D","D","I","I","D","D","I","I","D","I"],tip:"Mismo enfoque que el de 9. Cerrá con el golpe simple."},
-  {id:8,cat:"Redobles",name:"Redoble de 11",seq:["D","D","I","I","D","D","I","I","D","D","I"],tip:"Ideal para fills sobre ritmo de metal."},
-  {id:9,cat:"Redobles",name:"Redoble de 13",seq:["D","D","I","I","D","D","I","I","D","D","I","I","D"],tip:"Llevalo al pie si practicás double bass."},
-  {id:10,cat:"Redobles",name:"Redoble de 15",seq:["D","D","I","I","D","D","I","I","D","D","I","I","D","D","I"],tip:"A velocidad alta los golpes se fusionan. Atención al rebote."},
-  {id:11,cat:"Redobles",name:"Redoble de 17",seq:["D","D","I","I","D","D","I","I","D","D","I","I","D","D","I","I","D"],tip:"Subdividí mentalmente de a 4."},
-  {id:12,cat:"Redobles",name:"Triple Stroke Roll",seq:["D","D","D","I","I","I"],tip:"Tres de cada mano. Buscá el rebote natural sin forzar."},
-  {id:13,cat:"Redobles",name:"Single Stroke 4",seq:["D","I","D","I"],tip:"Máxima velocidad, mínima tensión."},
-  {id:14,cat:"Redobles",name:"Single Stroke 7",seq:["D","I","D","I","D","I","D"],tip:"La nota impar es el punto de anclaje para el cambio de mano."},
-  {id:15,cat:"Redobles",name:"Multiple Bounce Roll",seq:["D","D","D","I","I","I"],tip:"Presión suave sobre el parche para controlar los rebounds."},
-  {id:16,cat:"Diddles",name:"Single Paradiddle",seq:["D","I","D","D","I","D","I","I"],tip:"El más importante. DIDD IDII. Úsalo para girar entre manos en fills."},
-  {id:17,cat:"Diddles",name:"Double Paradiddle",seq:["D","I","D","I","D","D","I","D","I","D","I","I"],tip:"El diddle cambia el fraseo. Excelente base para fills."},
-  {id:18,cat:"Diddles",name:"Triple Paradiddle",seq:["D","I","D","I","D","I","D","D","I","D","I","D","I","D","I","I"],tip:"Largo pero lógico. Construís velocidad de a capas."},
-  {id:19,cat:"Diddles",name:"Paradiddle-Diddle",seq:["D","I","D","D","I","I"],tip:"6 golpes. Crea polirritmos naturales sobre un beat de 4/4."},
-  {id:20,cat:"Flams",name:"Flam",seq:["f","D","f","I"],tip:"La nota de gracia es suave, casi susurrada. El acento es lo que importa."},
-  {id:21,cat:"Flams",name:"Flam Acento",seq:["f","D","I","D","f","I","D","I"],tip:"El flam va en el tiempo fuerte. Muy usado en marcha."},
-  {id:22,cat:"Flams",name:"Flam Tap",seq:["f","D","D","f","I","I"],tip:"Toque suave seguido de uno normal. Relajá después del flam."},
-  {id:23,cat:"Flams",name:"Flamacue",seq:["f","D","I","D","I","f","D"],tip:"El acento va en la segunda nota, no en el flam. Practicá la primera mitad sola antes de unir."},
-  {id:24,cat:"Flams",name:"Flam Paradiddle",seq:["f","D","I","D","D","f","I","D","I","I"],tip:"El flam marca el inicio de cada grupo. Combiná los dos mundos."},
-  {id:25,cat:"Flams",name:"Single Flammed Mill",seq:["f","D","D","I","D","f","I","I","D","I"],tip:"Es un mill (DDID) con flam en el primer golpe. El flam alterna de mano en cada grupo."},
-  {id:26,cat:"Flams",name:"Flam Paradiddle-Diddle",seq:["f","D","I","D","D","I","I"],tip:"7 golpes. El diddle doble al final da un groove único."},
-  {id:27,cat:"Flams",name:"Pataflafla",seq:["f","D","I","D","f","I"],tip:"El patrón es natural aunque el nombre no lo parezca."},
-  {id:28,cat:"Flams",name:"Swiss Army Triplet",seq:["f","D","D","I"],tip:"Tresillo. Muy útil en figuras de jazz."},
-  {id:29,cat:"Flams",name:"Inverted Flam Tap",seq:["f","D","I","f","I","D"],tip:"El tap lo hace la mano que acaba de tocar la nota de gracia. Es un flam tap 'invertido'."},
-  {id:30,cat:"Flams",name:"Flam Drag",seq:["f","D","dd","D","I"],tip:"Flam + drag combinados. Mucha expresión con pocos golpes."},
-  {id:31,cat:"Drags",name:"Drag",seq:["dd","D","dd","I"],tip:"Dos notas suaves + un acento. El drag es como una apoyatura de mano."},
-  {id:32,cat:"Drags",name:"Single Drag Tap",seq:["dd","D","I","dd","I","D"],tip:"Drag + tap alternado. Empezá muy lento para separar las notas."},
-  {id:33,cat:"Drags",name:"Double Drag Tap",seq:["dd","D","dd","D","I","dd","I","dd","I","D"],tip:"Más denso. Respirá entre los grupos de drag."},
-  {id:34,cat:"Drags",name:"Lesson 25",seq:["dd","D","I","D","dd","I","D","I"],tip:"Clásico de la marcha. El nombre viene de los métodos del siglo XIX."},
-  {id:35,cat:"Drags",name:"Single Dragadiddle",seq:["dd","D","I","D","D"],tip:"Drag + paradiddle. 5 golpes, motor de fraseo."},
-  {id:36,cat:"Drags",name:"Drag Paradiddle #1",seq:["D","dd","D","I","D","D"],tip:"El drag en tiempo 2 desplaza el peso. Dale groove."},
-  {id:37,cat:"Drags",name:"Drag Paradiddle #2",seq:["D","dd","D","dd","D","I","D","D"],tip:"Más complejo. Segmentá: D+drag primero, luego el paradiddle."},
-  {id:38,cat:"Drags",name:"Single Ratamacue",seq:["dd","D","I","D","I"],tip:"Drag + 3 golpes, acento en el último. El drag 'rata' y el cierre 'macue'. Muy expresivo."},
-  {id:39,cat:"Drags",name:"Double Ratamacue",seq:["dd","D","dd","D","I","D","I"],tip:"Dos drags seguidos. La clave está en la consistencia del drag."},
-  {id:40,cat:"Drags",name:"Triple Ratamacue",seq:["dd","D","dd","D","dd","D","I","D","I"],tip:"El más largo. Tomalo como ejercicio de resistencia de drag."},
+  {id:1, cat:"Redobles",name:"Single Stroke Roll",fig:"Semicorcheas",
+   p:"R/16 L/16 R/16 L/16 R/16 L/16 R/16 L/16",
+   tip:"La base de todo. Asegurate de que D e I suenen igual de fuerte."},
+  {id:2, cat:"Redobles",name:"Double Stroke Roll",fig:"Semicorcheas en dobles",
+   p:"R/16 R/16 L/16 L/16 R/16 R/16 L/16 L/16",
+   tip:"Dos golpes seguidos. Relajá la muñeca para el rebote natural: el segundo golpe tiene que sonar igual que el primero."},
+  {id:3, cat:"Redobles",name:"Redoble de 5",fig:"Dos diddles en fusas + corchea acentuada",
+   p:D32("R R L L")+" R>/8 "+D32("L L R R")+" L>/8",
+   tip:"Dos dobles y un acento. Alterna de mano en cada repetición. Contá «1 y»: los dobles en el 1, el acento en el «y»."},
+  {id:4, cat:"Redobles",name:"Redoble de 6",fig:"Semicorchea, dos diddles en fusas, semicorchea",
+   p:"R>/16 "+D32("L L R R")+" L>/16",
+   tip:"Golpe simple, dos dobles y golpe simple. Acentuá el primero y el último."},
+  {id:5, cat:"Redobles",name:"Redoble de 7",fig:"Tres diddles en tresillo + corchea acentuada",
+   p:D32T("R R L L R R")+" L>/8 "+D32T("L L R R L L")+" R>/8",
+   tip:"Tres dobles y un acento. Empezá lento: el último golpe define el fraseo."},
+  {id:6, cat:"Redobles",name:"Redoble de 9",fig:"Cuatro diddles en fusas + negra acentuada",
+   p:D32("R R L L R R L L")+" R>/4 "+D32("L L R R L L R R")+" L>/4",
+   tip:"Cuatro dobles y un acento final. Pensá «1 e y a» para los dobles y el acento en el 2."},
+  {id:7, cat:"Redobles",name:"Redoble de 10",fig:"Cuatro diddles en fusas + dos corcheas acentuadas",
+   p:D32("R R L L R R L L")+" R>/8 L>/8",
+   tip:"Igual que el de 9, pero cerrás con dos golpes simples acentuados."},
+  {id:8, cat:"Redobles",name:"Redoble de 11",fig:"Cinco diddles en fusas + acento",
+   p:"-/8. "+D32("R R L L R R L L R R")+" L>/2",
+   tip:"Cinco dobles y un acento. Arranca en anacrusa para que el acento caiga en el tiempo: contá las semicorcheas para no apurar el final."},
+  {id:9, cat:"Redobles",name:"Redoble de 13",fig:"Seis diddles en fusas + corchea acentuada",
+   p:D32("R R L L R R L L R R L L")+" R>/8 "+D32("L L R R L L R R L L R R")+" L>/8",
+   tip:"Seis dobles y un acento. Mantené los dobles parejos de principio a fin."},
+  {id:10,cat:"Redobles",name:"Redoble de 15",fig:"Siete diddles en fusas + acento",
+   p:"-/16 "+D32("R R L L R R L L R R L L R R")+" L>/2",
+   tip:"Siete dobles y un acento. A velocidad alta los golpes se fusionan: atención al rebote."},
+  {id:11,cat:"Redobles",name:"Redoble de 17",fig:"Ocho diddles en fusas + negra acentuada",
+   p:D32("R R L L R R L L R R L L R R L L")+" R>/4 "+D32("L L R R L L R R L L R R L L R R")+" L>/4",
+   tip:"Ocho dobles y un acento. Subdividí mentalmente de a 4."},
+  {id:12,cat:"Redobles",name:"Triple Stroke Roll",fig:"Tresillos de semicorchea",
+   p:"R/16t R/16t R/16t L/16t L/16t L/16t",
+   tip:"Tres de cada mano. Buscá el rebote natural sin forzar."},
+  {id:13,cat:"Redobles",name:"Single Stroke 4",fig:"Tresillo de semicorchea + corchea acentuada",
+   p:"R/16t L/16t R/16t L>/8 L/16t R/16t L/16t R>/8",
+   tip:"Tres notas rápidas que desembocan en el acento. Máxima velocidad, mínima tensión."},
+  {id:14,cat:"Redobles",name:"Single Stroke 7",fig:"Seisillo + negra acentuada",
+   p:"R/16t L/16t R/16t L/16t R/16t L/16t R>/4",
+   tip:"Seis notas parejas y el acento. La nota impar es el punto de anclaje para el cambio de mano."},
+  {id:15,cat:"Redobles",name:"Multiple Bounce Roll",fig:"Semicorcheas con buzz (z)",
+   p:"Rz/16 Lz/16 Rz/16 Lz/16",
+   tip:"Cada golpe es un buzz: apoyá el palo y dejá que rebote varias veces. Presión suave sobre el parche para controlar el rebote."},
+  {id:16,cat:"Diddles",name:"Single Paradiddle",fig:"Semicorcheas",
+   p:"R>/16 L/16 R/16 R/16 L>/16 R/16 L/16 L/16",
+   tip:"El más importante. DIDD IDII, con acento en el primero de cada grupo. Usalo para girar entre manos en fills."},
+  {id:17,cat:"Diddles",name:"Double Paradiddle",fig:"Tresillos de semicorchea",
+   p:"R>/16t L/16t R/16t L/16t R/16t R/16t L>/16t R/16t L/16t R/16t L/16t L/16t",
+   tip:"Seis notas por grupo, en tresillos. El diddle cambia el fraseo. Excelente base para fills."},
+  {id:18,cat:"Diddles",name:"Triple Paradiddle",fig:"Semicorcheas",
+   p:"R>/16 L/16 R/16 L/16 R/16 L/16 R/16 R/16 L>/16 R/16 L/16 R/16 L/16 R/16 L/16 L/16",
+   tip:"Largo pero lógico: ocho notas por grupo. Construís velocidad de a capas."},
+  {id:19,cat:"Diddles",name:"Paradiddle-Diddle",fig:"Tresillos de semicorchea",
+   p:"R>/16t L/16t R/16t R/16t L/16t L/16t",
+   tip:"6 golpes. Crea polirritmos naturales sobre un beat de 4/4."},
+  {id:20,cat:"Flams",name:"Flam",fig:"Corcheas con flam",
+   p:"fR/8 fL/8",
+   tip:"La nota de gracia es suave, casi susurrada, y la toca la otra mano. Las dos notas no deben sonar juntas."},
+  {id:21,cat:"Flams",name:"Flam Acento",fig:"Tresillos de corchea",
+   p:"fR>/8t L/8t R/8t fL>/8t R/8t L/8t",
+   tip:"El flam va acentuado en el tiempo. Muy usado en marcha."},
+  {id:22,cat:"Flams",name:"Flam Tap",fig:"Semicorcheas",
+   p:"fR>/16 R/16 fL>/16 L/16",
+   tip:"Flam y un tap con la misma mano. Relajá después del flam para que el tap salga solo."},
+  {id:23,cat:"Flams",name:"Flamacue",fig:"Semicorcheas + negra",
+   p:"fR/16 L>/16 R/16 L/16 fR/4",
+   tip:"El acento va en la segunda nota, no en el flam. Practicá la primera mitad sola antes de unir."},
+  {id:24,cat:"Flams",name:"Flam Paradiddle",fig:"Semicorcheas",
+   p:"fR>/16 L/16 R/16 R/16 fL>/16 R/16 L/16 L/16",
+   tip:"Un paradiddle con flam en el primer golpe de cada grupo."},
+  {id:25,cat:"Flams",name:"Single Flammed Mill",fig:"Semicorcheas",
+   p:"fR>/16 R/16 L/16 R/16 fL>/16 L/16 R/16 L/16",
+   tip:"Es un mill (DDID) con flam en el primer golpe. El flam alterna de mano en cada grupo."},
+  {id:26,cat:"Flams",name:"Flam Paradiddle-Diddle",fig:"Tresillos de semicorchea",
+   p:"fR>/16t L/16t R/16t R/16t L/16t L/16t fL>/16t R/16t L/16t L/16t R/16t R/16t",
+   tip:"Un paradiddle-diddle con flam al inicio. Los dos dobles del final dan un groove único."},
+  {id:27,cat:"Flams",name:"Pataflafla",fig:"Semicorcheas",
+   p:"fR>/16 L/16 R/16 fL>/16",
+   tip:"Flams en el primer y el último golpe del grupo. El patrón es natural aunque el nombre no lo parezca."},
+  {id:28,cat:"Flams",name:"Swiss Army Triplet",fig:"Tresillos de corchea",
+   p:"fR>/8t R/8t L/8t",
+   tip:"Tresillo que no alterna: siempre empieza con la misma mano. Muy útil en figuras de jazz."},
+  {id:29,cat:"Flams",name:"Inverted Flam Tap",fig:"Semicorcheas",
+   p:"fR>/16 L/16 fL>/16 R/16",
+   tip:"El tap lo hace la mano que acaba de tocar la nota de gracia. Es un flam tap «invertido»."},
+  {id:30,cat:"Flams",name:"Flam Drag",fig:"Tresillos de corchea",
+   p:"fR>/8t dR/8t L/8t fL>/8t dL/8t R/8t",
+   tip:"Flam + drag combinados. Mucha expresión con pocos golpes."},
+  {id:31,cat:"Drags",name:"Drag",fig:"Corcheas con drag",
+   p:"dR/8 dL/8",
+   tip:"Dos notas de gracia suaves (un doble de la otra mano) antes del golpe principal."},
+  {id:32,cat:"Drags",name:"Single Drag Tap",fig:"Corcheas",
+   p:"dR/8 L>/8 dL/8 R>/8",
+   tip:"Drag + tap acentuado, alternando. Empezá muy lento para separar las notas."},
+  {id:33,cat:"Drags",name:"Double Drag Tap",fig:"Tresillos de corchea",
+   p:"dR/8t dR/8t L>/8t dL/8t dL/8t R>/8t",
+   tip:"Dos drags y un tap acentuado. Respirá entre los grupos."},
+  {id:34,cat:"Drags",name:"Lesson 25",fig:"Dos semicorcheas + corchea acentuada",
+   p:"dR/16 L/16 R>/8 dL/16 R/16 L>/8",
+   tip:"Clásico de la marcha. El nombre viene de la lección 25 de un método de tambor del siglo XIX."},
+  {id:35,cat:"Drags",name:"Single Dragadiddle",fig:"Semicorcheas",
+   p:"dR>/16 L/16 R/16 R/16 dL>/16 R/16 L/16 L/16",
+   tip:"Drag + paradiddle. Motor de fraseo."},
+  {id:36,cat:"Drags",name:"Drag Paradiddle #1",fig:"Corchea acentuada + semicorcheas",
+   p:"R>/8 dR/16 L/16 R/16 R/16 L>/8 dL/16 R/16 L/16 L/16",
+   tip:"Golpe acentuado y un paradiddle con drag. El drag en el tiempo 2 desplaza el peso."},
+  {id:37,cat:"Drags",name:"Drag Paradiddle #2",fig:"Corcheas + semicorcheas",
+   p:"R>/8 dR/8 dR/16 L/16 R/16 R/16 L>/8 dL/8 dL/16 R/16 L/16 L/16",
+   tip:"Más complejo. Segmentá: acento + drag primero, luego el paradiddle."},
+  {id:38,cat:"Drags",name:"Single Ratamacue",fig:"Tresillo de semicorchea + corchea acentuada",
+   p:"dR/16t L/16t R/16t L>/8 dL/16t R/16t L/16t R>/8",
+   tip:"Drag + 3 golpes, acento en el último. El drag es el «rata» y el cierre el «macue»."},
+  {id:39,cat:"Drags",name:"Double Ratamacue",fig:"Corchea + tresillo + negra acentuada",
+   p:"dR/8 dR/16t L/16t R/16t L>/4 dL/8 dL/16t R/16t L/16t R>/4",
+   tip:"Dos drags seguidos antes del ratamacue. La clave está en la consistencia del drag."},
+  {id:40,cat:"Drags",name:"Triple Ratamacue",fig:"Corcheas + tresillo + corchea acentuada",
+   p:"dR/8 dR/8 dR/16t L/16t R/16t L>/8 dL/8 dL/8 dL/16t R/16t L/16t R>/8",
+   tip:"El más largo. Tomalo como ejercicio de resistencia de drag."},
 ];
 
-// Agrupa cada golpe principal con sus notas de gracia previas (f / dd).
-// Las notas de gracia NO ocupan un tiempo: suenan un instante antes del golpe.
-function strokesOf(r){
-  const out=[]; let g=[];
-  r.seq.forEach((h,i)=>{
-    if(h==='f'||h==='dd'){ g.push(i); return; }
-    out.push({i,h,g}); g=[];
+const DUR = {"2":2,"4":1,"8":1/2,"8.":3/4,"16":1/4,"32":1/8,"8t":1/3,"16t":1/6,"32t":1/12};
+// Convierte la notación en golpes: {h:'D'|'I'|null, dur (en negras), acc, g (notas de gracia), z, rest, at}
+function parsePattern(p){
+  let at=0;
+  return p.trim().split(/\s+/).map(tok=>{
+    const [body,fig]=tok.split("/");
+    const dur=DUR[fig];
+    if(dur===undefined) throw new Error("Figura desconocida: "+tok);
+    const n={dur,at,acc:false,g:0,z:false,rest:false,h:null};
+    if(body==="-"){ n.rest=true; }
+    else{
+      let s=body;
+      if(s[0]==="f"){ n.g=1; s=s.slice(1); } else if(s[0]==="d"){ n.g=2; s=s.slice(1); }
+      n.h = s[0]==="R" ? "D" : "I";
+      n.acc = s.includes(">"); n.z = s.includes("z");
+    }
+    at+=dur; return n;
   });
-  return out;
 }
-R.forEach(r=>{ r.st=strokesOf(r); });
+R.forEach(r=>{
+  r.notes=parsePattern(r.p);
+  r.beats=Math.round(r.notes.reduce((a,n)=>a+n.dur,0)*1000)/1000;
+});
 
-let curId=1, activeCat="Todos", curMode="free", esZurdo=false;
-let audioCtx=null, playing=false, bpm=80;
-let nextBeat=0, beat=0, sch=null;
-let trainBpm=60, trainBeats=0, trainEnding=false;
+// ── ESTADO (se guarda en el teléfono) ─────────────────────────────────────────
+const SAVE_KEY="rudimental-v2";
+const saved=(()=>{try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{}}catch(e){return {}}})();
+let curId=saved.curId||1, activeCat="Todos", curMode="free", esZurdo=!!saved.zurdo;
+let audioCtx=null, playing=false, bpm=saved.bpm||80;
+let sch=null, trainBpm=60, trainLoops=0, trainEnding=false;
+let playStrokes = saved.strokes!==false, playPulse = saved.pulse!==false;
+function persist(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({curId,zurdo:esZurdo,bpm,sound:curSound,strokes:playStrokes,pulse:playPulse}))}catch(e){}
+}
 
 // ── TABS ──
 function buildTabs(){
@@ -448,17 +576,22 @@ function buildSelector(){
 // ── SELECT ──
 function swapHand(h){
   if(h==='D') return 'I'; if(h==='I') return 'D';
-  return h; // f y dd no cambian
+  return h;
 }
 
 function toggleZurdo(){
   esZurdo=!esZurdo;
   document.getElementById('zurdoBtn').classList.toggle('on',esZurdo);
-  selectRud(curId);
+  persist(); selectRud(curId);
 }
 
+// Figura debajo de cada golpe: ♩ negra · ♪ corchea · 16 semicorchea · 32 fusa · 3 tresillo · 6 seisillo
+const FIG_SYMBOL = d => { const k=Math.round(d*1000)/1000;
+  return ({2:"𝅗𝅥",1:"♩",0.75:"♪.",0.5:"♪",0.25:"16",0.125:"32",0.333:"3",0.167:"6",0.083:"12"})[k] || ""; };
+
 function selectRud(id){
-  curId=id;
+  if(playing) stopEngine();
+  curId=id; persist();
   document.querySelectorAll('.pill').forEach(p=>{
     p.classList.remove('on');
     p.style.background=''; p.style.borderColor='';
@@ -472,18 +605,41 @@ function selectRud(id){
   document.getElementById('catPill').textContent=r.cat;
   document.getElementById('catPill').style.cssText=`background:${col}22;color:${col}`;
   document.getElementById('rudNum').textContent=`Nº ${String(r.id).padStart(2,'0')}`;
+  document.getElementById('rudFig').textContent=`${r.fig} · ${r.beats} ${r.beats===1?'tiempo':'tiempos'} (pulso en negra)`;
   document.getElementById('tipBox').textContent=r.tip;
 
+  // Secuencia agrupada por tiempo (cada bloque = una negra del metrónomo)
   const sr=document.getElementById('seqRow'); sr.innerHTML='';
-  r.seq.forEach((h,i)=>{
-    const isG=h==='f'||h==='dd';
-    const display=(!isG&&esZurdo)?swapHand(h):h;
+  let beatIdx=-1, group=null;
+  r.notes.forEach((n,i)=>{
+    const b=Math.floor(n.at+1e-6);
+    if(b!==beatIdx){
+      beatIdx=b;
+      group=document.createElement('div'); group.className='beat-grp';
+      group.innerHTML=`<span class="beat-n">${b+1}</span>`;
+      sr.appendChild(group);
+    }
+    const cell=document.createElement('div'); cell.className='cell';
+    if(n.g){
+      const g=document.createElement('div'); g.className='gr';
+      const gh=esZurdo?swapHand(n.h):n.h;
+      g.textContent=(n.g===2?'dd':'f'); g.title=n.g===2?'drag':'flam';
+      g.classList.add(gh==='D'?'gI':'gD'); // la nota de gracia la toca la otra mano
+      cell.appendChild(g);
+    }
     const d=document.createElement('div');
-    d.className=`sq ${isG?'g':display}`; d.id=`sq-${i}`; d.textContent=display;
-    sr.appendChild(d);
+    if(n.rest){ d.className='sq rest'; d.textContent='·'; }
+    else{
+      const h=esZurdo?swapHand(n.h):n.h;
+      d.className=`sq ${h}${n.acc?' acc':''}`; d.textContent=h+(n.z?'z':'');
+    }
+    d.id=`sq-${i}`;
+    const fig=document.createElement('div'); fig.className='fig'; fig.textContent=FIG_SYMBOL(n.dur);
+    cell.appendChild(d); cell.appendChild(fig);
+    group.appendChild(cell);
   });
-  buildDots('dotsF',r.st.length);
-  buildDots('dotsT',r.st.length);
+  buildDots('dotsF',Math.ceil(r.beats));
+  buildDots('dotsT',Math.ceil(r.beats));
   clearHands();
 }
 
@@ -500,16 +656,20 @@ function buildDots(id,n){
 // ── AUDIO ──
 function ctx(){
   if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
   return audioCtx;
 }
-// ── SOUND ENGINE ──
-let curSound = 'click'; // 'click' | 'wood' | 'cowbell'
+['touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,()=>ctx(),{once:true,passive:true}));
+
+let curSound = saved.sound || 'click'; // 'click' | 'wood' | 'cowbell'
 
 function setSound(s){
-  curSound = s;
+  curSound = s; persist();
   document.querySelectorAll('.sbtn').forEach(b => b.classList.remove('on'));
   document.getElementById(s==='click'?'sClick':s==='wood'?'sWood':'sCow').classList.add('on');
 }
+function toggleStrokes(){ playStrokes=!playStrokes; document.getElementById('tgStrokes').classList.toggle('on',playStrokes); persist(); }
+function togglePulse(){ playPulse=!playPulse; document.getElementById('tgPulse').classList.toggle('on',playPulse); persist(); }
 
 let _noiseBuffer=null;
 function getNoiseBuffer(){
@@ -524,7 +684,6 @@ function tick(time, acc, vol=1){
   const c = ctx();
   time=Math.max(time,c.currentTime);
   if(curSound === 'wood'){
-    // Ruido blanco filtrado — sonido de madera
     const src=c.createBufferSource(); src.buffer=getNoiseBuffer();
     const bp=c.createBiquadFilter(); bp.type='bandpass';
     bp.frequency.value=acc?2200:1600; bp.Q.value=acc?0.8:1.2;
@@ -533,16 +692,13 @@ function tick(time, acc, vol=1){
     g.gain.exponentialRampToValueAtTime(0.001,time+(acc?0.055:0.045));
     src.connect(bp);bp.connect(g);g.connect(c.destination);
     src.start(time);src.stop(time+0.08);
-    // tono de cuerpo
     const o=c.createOscillator(),og=c.createGain();
     o.frequency.value=acc?380:260;
     og.gain.setValueAtTime(vol*(acc?0.18:0.10),time);
     og.gain.exponentialRampToValueAtTime(0.001,time+0.025);
     o.connect(og);og.connect(c.destination);
     o.start(time);o.stop(time+0.03);
-
   } else if(curSound === 'cowbell'){
-    // Cowbell: dos osciladores desafinados con decay largo
     [540, 800].forEach((freq, i) => {
       const o=c.createOscillator(), g=c.createGain();
       o.type='square'; o.frequency.value=freq+(i*30);
@@ -551,7 +707,6 @@ function tick(time, acc, vol=1){
       o.connect(g);g.connect(c.destination);
       o.start(time);o.stop(time+0.5);
     });
-    // Capa de ruido metálico breve
     const ns=c.createBufferSource(); ns.buffer=getNoiseBuffer();
     const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=3000;
     const ng=c.createGain();
@@ -559,9 +714,7 @@ function tick(time, acc, vol=1){
     ng.gain.exponentialRampToValueAtTime(0.001,time+0.04);
     ns.connect(hp);hp.connect(ng);ng.connect(c.destination);
     ns.start(time);ns.stop(time+0.05);
-
   } else {
-    // Click: oscilador puro (original)
     const o=c.createOscillator(), g=c.createGain();
     o.frequency.value=acc?1200:880;
     g.gain.setValueAtTime(vol*(acc?0.5:0.28),time);
@@ -571,111 +724,129 @@ function tick(time, acc, vol=1){
   }
 }
 
+// Pulso del metrónomo (negra): un "toc" grave, distinto del sonido de los golpes
+function pulse(time, first){
+  const c=ctx(); time=Math.max(time,c.currentTime);
+  const o=c.createOscillator(), g=c.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(first?1600:1000,time);
+  g.gain.setValueAtTime(first?0.30:0.18,time);
+  g.gain.exponentialRampToValueAtTime(0.001,time+0.03);
+  o.connect(g); g.connect(c.destination); o.start(time); o.stop(time+0.04);
+}
+
+// Buzz: varios rebotes rápidos que se apagan dentro de la figura
+function buzz(time, length, acc){
+  const n=Math.max(3,Math.min(10,Math.round(length/0.028)));
+  for(let k=0;k<n;k++) tick(time+k*(length/n), false, (acc?0.8:0.55)*Math.pow(0.82,k));
+}
+
 // ── TAP TEMPO ──
 let tapTimes=[];
 function tapTempo(){
   const now=performance.now();
-  // Resetear si pasaron más de 2 segundos desde el último tap
   if(tapTimes.length && now-tapTimes[tapTimes.length-1]>2000) tapTimes=[];
   tapTimes.push(now);
   if(tapTimes.length<2) return;
-  // Calcular promedio de intervalos
   const intervals=[];
   for(let i=1;i<tapTimes.length;i++) intervals.push(tapTimes[i]-tapTimes[i-1]);
   const avg=intervals.reduce((a,b)=>a+b,0)/intervals.length;
-  const newBpm=Math.round(Math.min(300,Math.max(30,60000/avg)));
-  setBpm(newBpm);
-  // Feedback visual rápido en el botón
+  setBpm(Math.round(Math.min(300,Math.max(30,60000/avg))));
   const btn=document.getElementById('tapBtn');
-  btn.style.borderColor='var(--gold)';
-  btn.style.color='var(--gold)';
+  btn.style.borderColor='var(--gold)'; btn.style.color='var(--gold)';
   setTimeout(()=>{btn.style.borderColor='';btn.style.color='';},200);
-  // Limitar historial a últimos 8 taps
   if(tapTimes.length>8) tapTimes=tapTimes.slice(-8);
 }
 
+// ── SCHEDULER ─────────────────────────────────────────────────────────────────
+// Recorre los golpes con su duración real. El pulso suena en cada negra.
+let noteIdx=0, nextTime=0;
 function sched(){
   const c=ctx();
   const r=R.find(x=>x.id===curId); if(!r) return;
-  const st=r.st, len=st.length;
-  while(nextBeat<c.currentTime+0.1){
+  const notes=r.notes;
+  while(nextTime<c.currentTime+0.12){
     if(trainEnding) break;
     const abpm=curMode==='train'?trainBpm:bpm;
     const spb=60/abpm;
-    const bi=beat%len;
-    const s=st[bi];
+    const n=notes[noteIdx];
+    const t=nextTime, len=n.dur*spb;
 
-    // notas de gracia: flam = 1, drag = 2, suenan suaves justo antes del golpe
-    const nG=s.g.reduce((n,gi)=>n+(r.seq[gi]==='dd'?2:1),0);
-    if(nG){
-      const gap=Math.min(0.03,spb/(nG+2));
-      for(let j=nG;j>=1;j--) tick(nextBeat-j*gap,false,0.35);
+    // pulsos de negra que caen dentro de esta figura
+    if(playPulse){
+      for(let k=Math.ceil(n.at-1e-6); k<n.at+n.dur-1e-6; k++) pulse(t+(k-n.at)*spb, k===0);
     }
-    tick(nextBeat,bi===0);
+    if(playStrokes && !n.rest){
+      if(n.g){ // notas de gracia: suaves, justo antes del golpe
+        const gap=Math.min(0.028, len/(n.g+2));
+        for(let j=n.g;j>=1;j--) tick(t-j*gap,false,0.3);
+      }
+      if(n.z) buzz(t,len*0.9,n.acc);
+      else tick(t,n.acc,n.acc?1:0.55);
+    }
 
-    const dt=Math.max(0,(nextBeat-c.currentTime)*1000);
-    (function(b,bpm2,rr,ss,id){
+    const dt=Math.max(0,(t-c.currentTime)*1000);
+    (function(i,nn,bpm2,id){
       setTimeout(()=>{
         if(!playing||curId!==id) return;
         const dotId=curMode==='free'?'dotsF':'dotsT';
-        document.querySelectorAll(`#${dotId} .dot`).forEach((d,i)=>d.classList.toggle('on',i===b));
-        // resaltar golpe + sus notas de gracia
+        document.querySelectorAll(`#${dotId} .dot`).forEach((d,k)=>d.classList.toggle('on',k===Math.floor(nn.at+1e-6)));
         document.querySelectorAll('.sq.act').forEach(e=>e.classList.remove('act'));
-        [...ss.g,ss.i].forEach(i=>{const e=document.getElementById(`sq-${i}`);if(e)e.classList.add('act')});
-        // manos
-        const h=esZurdo?swapHand(ss.h):ss.h;
+        document.getElementById(`sq-${i}`)?.classList.add('act');
         const dEl=document.getElementById('hD'), iEl=document.getElementById('hI');
         dEl.className='hb'; iEl.className='hb';
-        if(h==='D'){ dEl.className='hb ld'; if(ss.g.length) iEl.className='hb gi'; }
-        else { iEl.className='hb li'; if(ss.g.length) dEl.className='hb gd'; }
+        if(!nn.rest){
+          const h=esZurdo?swapHand(nn.h):nn.h;
+          if(h==='D'){ dEl.className='hb ld'; if(nn.g) iEl.className='hb gi'; }
+          else { iEl.className='hb li'; if(nn.g) dEl.className='hb gd'; }
+        }
         if(curMode==='train'){
           const s0=parseInt(document.getElementById('tStart').value)||60;
           const t0=parseInt(document.getElementById('tTarget').value)||120;
           document.getElementById('pbar').style.width=Math.max(0,Math.min(100,((bpm2-s0)/(t0-s0))*100))+'%';
         }
       },dt);
-    })(bi,abpm,r,s,curId);
+    })(noteIdx,n,abpm,curId);
 
-    if(curMode==='train'){
-      trainBeats++;
-      const tBars=parseInt(document.getElementById('tBars').value)||4;
-      if(trainBeats>=tBars*len){
-        trainBeats=0;
-        const tTarget=parseInt(document.getElementById('tTarget').value)||120;
-        const tStep=parseInt(document.getElementById('tStep').value)||5;
-        if(trainBpm>=tTarget){
-          trainEnding=true; // no programar más golpes
-          setTimeout(()=>{stopEngine();document.getElementById('tstat').innerHTML=`<span class="hl">✓ ¡${tTarget} BPM alcanzado!</span>`},dt+spb*1000);
-        } else {
-          trainBpm=Math.min(trainBpm+tStep,tTarget);
-          const nb=trainBpm;
-          setTimeout(()=>{
-            if(!playing) return;
-            updStat(nb,tTarget,tStep,tBars);
-            setBpmUI(nb);
-          },dt);
+    nextTime+=len;
+    noteIdx++;
+    if(noteIdx>=notes.length){
+      noteIdx=0;
+      if(curMode==='train'){
+        trainLoops++;
+        const tBars=parseInt(document.getElementById('tBars').value)||4;
+        if(trainLoops>=tBars){
+          trainLoops=0;
+          const tTarget=parseInt(document.getElementById('tTarget').value)||120;
+          const tStep=parseInt(document.getElementById('tStep').value)||5;
+          const endDt=Math.max(0,(nextTime-c.currentTime)*1000);
+          if(trainBpm>=tTarget){
+            trainEnding=true;
+            setTimeout(()=>{stopEngine();document.getElementById('tstat').innerHTML=`<span class="hl">✓ ¡${tTarget} BPM alcanzado!</span>`},endDt);
+          } else {
+            trainBpm=Math.min(trainBpm+tStep,tTarget);
+            const nb=trainBpm;
+            setTimeout(()=>{ if(!playing) return; updStat(nb,tTarget,tStep,tBars); setBpmUI(nb); },endDt);
+          }
         }
       }
     }
-    nextBeat+=spb; beat++;
   }
 }
 
 function setBpm(v){
   const n=parseInt(v); if(isNaN(n)) return;
-  bpm=Math.min(300,Math.max(30,n)); setBpmUI(bpm);
+  bpm=Math.min(300,Math.max(30,n)); setBpmUI(bpm); persist();
 }
-// mientras se escribe: solo aplicar si el valor ya es válido (no saltar a 30 al tipear "1")
 function onBpmTyping(v){
   const n=parseInt(v);
-  if(!isNaN(n)&&n>=30&&n<=300){ bpm=n; document.getElementById('bslider').value=n; }
+  if(!isNaN(n)&&n>=30&&n<=300){ bpm=n; document.getElementById('bslider').value=n; persist(); }
 }
-// al confirmar: limitar al rango y reescribir el campo
 function setBpmFromInput(v){
   const n=Math.min(300,Math.max(30,parseInt(v)||bpm));
   bpm=n;
   document.getElementById('hBpm').value=n;
   document.getElementById('bslider').value=n;
+  persist();
 }
 function adjustBpm(delta){setBpm(bpm+delta)}
 function setBpmUI(v){
@@ -687,7 +858,7 @@ function setBpmUI(v){
 function startEngine(){
   stopEngine();
   playing=true; trainEnding=false; ctx().resume();
-  nextBeat=ctx().currentTime+0.1; beat=0;
+  nextTime=ctx().currentTime+0.12; noteIdx=0;
   sch=setInterval(sched,25);
   if(curMode==='free'){
     document.getElementById('pbtn').classList.add('on');
@@ -719,10 +890,8 @@ function toggleTrain(){
   const st=parseInt(document.getElementById('tStep').value)||5;
   const b=parseInt(document.getElementById('tBars').value)||4;
   if(s>=t){alert('El inicio debe ser menor que el objetivo.');return}
-  curMode='train'; trainBpm=s; trainBeats=0;
+  curMode='train'; trainBpm=s; trainLoops=0;
   setBpmUI(trainBpm);
-  const r=R.find(x=>x.id===curId);
-  buildDots('dotsT',r?r.st.length:4);
   updStat(trainBpm,t,st,b);
   startEngine();
 }
@@ -737,13 +906,18 @@ function setMode(m){
 }
 
 function updStat(cur,t,st,b){
-  document.getElementById('tstat').innerHTML=`<span class="hl">${cur} BPM</span> → ${t} &nbsp;·&nbsp; +${st} cada ${b} comp.`;
+  document.getElementById('tstat').innerHTML=`<span class="hl">${cur} BPM</span> → ${t} &nbsp;·&nbsp; +${st} cada ${b} vueltas`;
 }
 
 // INIT
+document.getElementById('zurdoBtn').classList.toggle('on',esZurdo);
+document.getElementById('tgStrokes').classList.toggle('on',playStrokes);
+document.getElementById('tgPulse').classList.toggle('on',playPulse);
+setSound(curSound);
+setBpmUI(bpm);
 buildTabs();
 buildSelector();
-selectRud(1);
+selectRud(curId);
 </script>
 <script>if("serviceWorker"in navigator){window.addEventListener("load",()=>{try{navigator.serviceWorker.register("./sw.js")}catch(e){}})}</script>
 </body>

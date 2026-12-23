@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Warm-UP · Rudimental</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -200,6 +200,9 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   html,body{overflow:auto;height:auto}
   .main{overflow:visible}
 }
+.rud-fig{font-size:11px;color:var(--muted);margin-top:6px}
+.tg{padding:5px 9px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;font-family:var(--sans)}
+.tg.on{color:var(--text);background:var(--s3)}
 .credit{text-align:center;padding:4px 16px 18px;font-size:11px;color:var(--dim);letter-spacing:1px}
 .credit a{color:var(--purple);text-decoration:none;font-weight:700}
 .credit a:hover{text-decoration:underline}
@@ -214,7 +217,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
     <div class="bpm-badge">
       <input type="number" class="bpm-input" id="hBpm" value="80" min="30" max="300"
         onchange="setBpmFromInput(this.value)" oninput="onBpmTyping(this.value)">
-      <span class="bpm-u">BPM</span>
+      <span class="bpm-u">BPM ♩</span>
     </div>
   </div>
 </div>
@@ -231,6 +234,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
         <span class="cat-pill" id="catPill"></span>
         <span class="rud-num" id="rudNum"></span>
       </div>
+      <div class="rud-fig" id="rudFig"></div>
     </div>
 
     <div class="seq-box">
@@ -260,11 +264,15 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 
       <div class="sound-row">
         <div class="sound-sel">
-          <button class="sbtn on" id="sClick" onclick="setSound('click')">Click</button>
+          <button class="sbtn on" id="sKit" onclick="setSound('kit')">Batería</button>
+          <button class="sbtn" id="sClick" onclick="setSound('click')">Click</button>
           <button class="sbtn" id="sWood" onclick="setSound('wood')">Wood</button>
           <button class="sbtn" id="sCow" onclick="setSound('cowbell')">Cowbell</button>
         </div>
         <button class="tap-btn" id="tapBtn" onclick="tapTempo()">TAP</button>
+      </div>
+      <div style="display:flex;justify-content:center;margin:-4px 0 12px">
+        <button class="tg on" id="tgPulse" onclick="togglePulse()">♩ Pulso</button>
       </div>
 
       <div class="fblock" id="fblock">
@@ -284,7 +292,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
           <div class="tf"><label>Inicio BPM</label><input type="number" id="tStart" value="60" min="30" max="300"></div>
           <div class="tf"><label>Objetivo BPM</label><input type="number" id="tTarget" value="120" min="30" max="300"></div>
           <div class="tf"><label>Incremento</label><input type="number" id="tStep" value="5" min="1" max="20"></div>
-          <div class="tf"><label>Compases</label><input type="number" id="tBars" value="4" min="1" max="32"></div>
+          <div class="tf"><label>Vueltas por paso</label><input type="number" id="tBars" value="4" min="1" max="32"></div>
         </div>
         <div class="tstat" id="tstat">—</div>
         <div class="tctrl">
@@ -308,25 +316,33 @@ const CATS = ["Warm-ups","Fills Lineales","Independencia"];
 const COL = {"Warm-ups":"#b388ff","Fills Lineales":"#7eb8c8","Independencia":"#e8b86d"};
 
 const R = [
-  {id:1,cat:"Warm-ups",name:"Calentamiento Lineal Base",seq:["I","D","K","H","I","D","K","H"],tip:"Fluidez continua. Buscá que la transición de manos a pies sea uniforme, sin baches ni apuros en el tempo."},
-  {id:2,cat:"Warm-ups",name:"Cimiento Rock",seq:["K","D","H","D","K","D","H","D"],tip:"El Bombo (K) y el Hi-hat (H) arman la base rítmica mientras las manos mantienen el pulso alternado estable."},
-  {id:3,cat:"Warm-ups",name:"Dobles Combinados",seq:["D","D","I","I","K","K","H","H"],tip:"Excelente para emparejar la fuerza de los golpes dobles tanto en manos como en pedales."},
-  {id:4,cat:"Warm-ups",name:"Paso de Antorcha",seq:["D","I","D","I","K","H","K","H"],tip:"Bloques de 4. Las manos entregan el control directamente a los pies de forma cíclica."},
-  {id:5,cat:"Fills Lineales",name:"Seisillo Clásico",seq:["D","I","D","I","K","K"],tip:"El rey de los fills modernos. Bajás rápido por los toms y cerrás con doble bombo contundente."},
-  {id:6,cat:"Fills Lineales",name:"Tresillo Mano-Mano-Pie",seq:["D","I","K","D","I","K"],tip:"Agrupación de a 3 notas. Genera una subdivisión que rompe la cuadratura sobre ritmos de 4/4."},
-  {id:7,cat:"Fills Lineales",name:"Rulo de 5 Lineal",seq:["D","I","D","I","K"],tip:"Ideal para cortes rápidos al final de una frase antes de caer al platillo en el tiempo uno."},
-  {id:8,cat:"Fills Lineales",name:"Herta Coordinada",seq:["D","I","D","K","I","D","I","K"],tip:"Subdivisión herta clásica intercalando un golpe de bombo. Control total de coordinación."},
-  {id:9,cat:"Independencia",name:"Paradiddle con Kick doble",seq:["D","I","K","K","I","D","K","K"],tip:"El diddle de manos se reemplaza por doble bombo (K). Control de pedal al límite."},
-  {id:10,cat:"Independencia",name:"Desplazamiento de Hi-Hat",seq:["D","H","I","H","D","H","I","H"],tip:"Las manos alternan mientras el pie izquierdo clava el contratiempo rígido con el Hi-hat."},
-  {id:11,cat:"Independencia",name:"Síncopa de Bombo Intercalado",seq:["D","K","I","K","D","I","K","K"],tip:"La mano mantiene el pulso mientras el bombo busca los espacios vacíos generando un quiebre rítmico."},
+  {id:1,sub:"16",cat:"Warm-ups",name:"Calentamiento Lineal Base",seq:["I","D","K","H","I","D","K","H"],tip:"Fluidez continua. Buscá que la transición de manos a pies sea uniforme, sin baches ni apuros en el tempo."},
+  {id:2,sub:"8",cat:"Warm-ups",name:"Cimiento Rock",seq:["K","D","H","D","K","D","H","D"],tip:"El Bombo (K) y el Hi-hat (H) arman la base rítmica mientras las manos mantienen el pulso alternado estable."},
+  {id:3,sub:"16",cat:"Warm-ups",name:"Dobles Combinados",seq:["D","D","I","I","K","K","H","H"],tip:"Excelente para emparejar la fuerza de los golpes dobles tanto en manos como en pedales."},
+  {id:4,sub:"16",cat:"Warm-ups",name:"Paso de Antorcha",seq:["D","I","D","I","K","H","K","H"],tip:"Bloques de 4. Las manos entregan el control directamente a los pies de forma cíclica."},
+  {id:5,sub:"16t",cat:"Fills Lineales",name:"Seisillo Clásico",seq:["D","I","D","I","K","K"],tip:"El rey de los fills modernos. Bajás rápido por los toms y cerrás con doble bombo contundente."},
+  {id:6,sub:"16",cat:"Fills Lineales",name:"Tresillo Mano-Mano-Pie",seq:["D","I","K","D","I","K"],tip:"Grupos de 3 notas sobre semicorcheas: el patrón se desplaza respecto del pulso y rompe la cuadratura del 4/4. Escuchá cómo el bombo cae cada vez en otro lugar del tiempo."},
+  {id:7,sub:"16",cat:"Fills Lineales",name:"Rulo de 5 Lineal",seq:["D","I","D","I","K"],tip:"Ideal para cortes rápidos al final de una frase antes de caer al platillo en el tiempo uno."},
+  {id:8,sub:"16",cat:"Fills Lineales",name:"Herta Coordinada",seq:["D","I","D","K","I","D","I","K"],tip:"Subdivisión herta clásica intercalando un golpe de bombo. Control total de coordinación."},
+  {id:9,sub:"16",cat:"Independencia",name:"Paradiddle con Kick doble",seq:["D","I","K","K","I","D","K","K"],tip:"El diddle de manos se reemplaza por doble bombo (K). Control de pedal al límite."},
+  {id:10,sub:"16",cat:"Independencia",name:"Desplazamiento de Hi-Hat",seq:["D","H","I","H","D","H","I","H"],tip:"Las manos alternan mientras el pie izquierdo clava el contratiempo rígido con el Hi-hat."},
+  {id:11,sub:"16",cat:"Independencia",name:"Síncopa de Bombo Intercalado",seq:["D","K","I","K","D","I","K","K"],tip:"La mano mantiene el pulso mientras el bombo busca los espacios vacíos generando un quiebre rítmico."},
 ];
 
-// ── STATE ──
-let curId=1, activeCat="Todos", curMode="free", esZurdo=false;
-let audioCtx=null, playing=false, bpm=80;
-let nextBeat=0, beat=0, sch=null;
+// Figura de cada nota: 8 = corcheas, 16 = semicorcheas, 16t = seisillos. El BPM es la negra.
+const SUB = {"8":1/2,"16":1/4,"16t":1/6};
+const SUB_NAME = {"8":"Corcheas","16":"Semicorcheas","16t":"Seisillos (tresillos de semicorchea)"};
+
+// ── STATE (se guarda en el teléfono) ──
+const SAVE_KEY="warmup-v2";
+const saved=(()=>{try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{}}catch(e){return {}}})();
+let curId=saved.curId||1, activeCat="Todos", curMode="free", esZurdo=!!saved.zurdo;
+let audioCtx=null, playing=false, bpm=saved.bpm||80;
+let nextBeat=0, beat=0, sch=null, posBeats=0;
 let trainBpm=60, trainBeats=0, trainEnding=false;
-let curSound='click';
+let curSound=saved.sound||'kit';
+let playPulse=saved.pulse!==false;
+function persist(){ try{localStorage.setItem(SAVE_KEY,JSON.stringify({curId,zurdo:esZurdo,bpm,sound:curSound,pulse:playPulse}))}catch(e){} }
 let tapTimes=[];
 let _noiseBuffer=null;
 
@@ -373,7 +389,8 @@ function buildSelector(){
 
 // ── SELECT ──
 function selectRud(id){
-  curId=id;
+  if(playing) stopEngine();
+  curId=id; persist();
   document.querySelectorAll('.pill').forEach(p=>{
     p.classList.remove('on'); p.style.background=''; p.style.borderColor=''; p.style.color=''; p.style.fontWeight='';
   });
@@ -389,6 +406,7 @@ function selectRud(id){
   document.getElementById('catPill').textContent=r.cat;
   document.getElementById('catPill').style.cssText=`background:${col}22;color:${col}`;
   document.getElementById('rudNum').textContent=`Ex. ${String(r.id).padStart(2,'0')}`;
+  document.getElementById('rudFig').textContent=`${SUB_NAME[r.sub]} · pulso en negra`;
   document.getElementById('tipBox').textContent=r.tip;
 
   // Secuencia — aplicar modo zurdo si corresponde
@@ -412,7 +430,7 @@ function swapLimb(h){
 }
 
 function toggleZurdo(){
-  esZurdo=!esZurdo;
+  esZurdo=!esZurdo; persist();
   document.getElementById('zurdoBtn').classList.toggle('on',esZurdo);
   document.getElementById('limbs').classList.toggle('zurdo',esZurdo);
   selectRud(curId);
@@ -430,8 +448,10 @@ function buildDots(id,n){
 // ── AUDIO ──
 function ctx(){
   if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
   return audioCtx;
 }
+['touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,()=>ctx(),{once:true,passive:true}));
 
 function getNoiseBuffer(){
   if(_noiseBuffer) return _noiseBuffer;
@@ -442,9 +462,42 @@ function getNoiseBuffer(){
 }
 
 function setSound(s){
-  curSound=s;
+  curSound=s; persist();
   document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('on'));
-  document.getElementById(s==='click'?'sClick':s==='wood'?'sWood':'sCow').classList.add('on');
+  document.getElementById({kit:'sKit',click:'sClick',wood:'sWood',cowbell:'sCow'}[s]).classList.add('on');
+}
+function togglePulse(){ playPulse=!playPulse; persist(); document.getElementById('tgPulse').classList.toggle('on',playPulse); }
+
+// ── SONIDOS DE BATERÍA (sintetizados): cada extremidad suena distinto ──
+function kitSound(limb,time,acc){
+  const c=ctx(); time=Math.max(time,c.currentTime);
+  const v=acc?1:0.7;
+  if(limb==='K'){            // bombo: seno que cae de 150 a 45 Hz
+    const o=c.createOscillator(),g=c.createGain();
+    o.frequency.setValueAtTime(150,time); o.frequency.exponentialRampToValueAtTime(45,time+0.12);
+    g.gain.setValueAtTime(0.9*v,time); g.gain.exponentialRampToValueAtTime(0.001,time+0.28);
+    o.connect(g);g.connect(c.destination);o.start(time);o.stop(time+0.3);
+  } else if(limb==='H'){     // hi-hat cerrado con el pie: ruido agudo y corto
+    const n=c.createBufferSource(); n.buffer=getNoiseBuffer();
+    const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=7000;
+    const g=c.createGain(); g.gain.setValueAtTime(0.35*v,time); g.gain.exponentialRampToValueAtTime(0.001,time+0.05);
+    n.connect(hp);hp.connect(g);g.connect(c.destination);n.start(time);n.stop(time+0.06);
+  } else {                   // manos: redoblante (ruido + cuerpo)
+    const n=c.createBufferSource(); n.buffer=getNoiseBuffer();
+    const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1800; bp.Q.value=0.7;
+    const g=c.createGain(); g.gain.setValueAtTime(0.5*v,time); g.gain.exponentialRampToValueAtTime(0.001,time+0.13);
+    n.connect(bp);bp.connect(g);g.connect(c.destination);n.start(time);n.stop(time+0.14);
+    const o=c.createOscillator(),og=c.createGain(); o.frequency.value=limb==='D'?195:180;
+    og.gain.setValueAtTime(0.3*v,time); og.gain.exponentialRampToValueAtTime(0.001,time+0.07);
+    o.connect(og);og.connect(c.destination);o.start(time);o.stop(time+0.08);
+  }
+}
+function pulse(time,first){
+  const c=ctx(); time=Math.max(time,c.currentTime);
+  const o=c.createOscillator(),g=c.createGain();
+  o.frequency.value=first?1600:1000;
+  g.gain.setValueAtTime(first?0.28:0.16,time); g.gain.exponentialRampToValueAtTime(0.001,time+0.03);
+  o.connect(g);g.connect(c.destination);o.start(time);o.stop(time+0.04);
 }
 
 function tick(time,acc){
@@ -500,9 +553,17 @@ function sched(){
   while(nextBeat<c.currentTime+0.1){
     if(trainEnding) break;
     const abpm=curMode==='train'?trainBpm:bpm;
-    const spb=60/abpm;
+    const spq=60/abpm;                 // segundos por negra
+    const step=SUB[r.sub]||0.25;       // figura de cada nota, en negras
+    const spb=spq*step;
     const bi=beat%len;
-    tick(nextBeat,bi===0);
+    let limb=r.seq[bi]; if(esZurdo) limb=swapLimb(limb);
+    if(curSound==='kit') kitSound(limb,nextBeat,bi===0); else tick(nextBeat,bi===0);
+    // pulso en cada negra (también cuando el patrón no cierra en tiempos enteros)
+    if(playPulse){
+      for(let k=Math.ceil(posBeats-1e-6); k<posBeats+step-1e-6; k++) pulse(nextBeat+(k-posBeats)*spq, k%4===0);
+    }
+    posBeats+=step;
     const dt=Math.max(0,(nextBeat-c.currentTime)*1000);
     (function(b,bpm2,rr,id){
       setTimeout(()=>{
@@ -546,17 +607,18 @@ function sched(){
 // ── CONTROLES ──
 function setBpm(v){
   const n=parseInt(v); if(isNaN(n)) return;
-  bpm=Math.min(300,Math.max(30,n)); setBpmUI(bpm);
+  bpm=Math.min(300,Math.max(30,n)); setBpmUI(bpm); persist();
 }
 function onBpmTyping(v){
   const n=parseInt(v);
-  if(!isNaN(n)&&n>=30&&n<=300){ bpm=n; document.getElementById('bslider').value=n; }
+  if(!isNaN(n)&&n>=30&&n<=300){ bpm=n; document.getElementById('bslider').value=n; persist(); }
 }
 function setBpmFromInput(v){
   const n=Math.min(300,Math.max(30,parseInt(v)||bpm));
   bpm=n;
   document.getElementById('hBpm').value=n;
   document.getElementById('bslider').value=n;
+  persist();
 }
 function adjustBpm(d){ setBpm(bpm+d); }
 function setBpmUI(v){
@@ -567,7 +629,7 @@ function setBpmUI(v){
 
 function startEngine(){
   stopEngine(); playing=true; trainEnding=false; ctx().resume();
-  nextBeat=ctx().currentTime+0.1; beat=0;
+  nextBeat=ctx().currentTime+0.1; beat=0; posBeats=0;
   sch=setInterval(sched,25);
   if(curMode==='free'){
     document.getElementById('pbtn').classList.add('on');
@@ -617,7 +679,7 @@ function setMode(m){
 }
 
 function updStat(cur,t,st,b){
-  document.getElementById('tstat').innerHTML=`<span class="hl">${cur} BPM</span> → ${t} &nbsp;·&nbsp; +${st} cada ${b} comp.`;
+  document.getElementById('tstat').innerHTML=`<span class="hl">${cur} BPM</span> → ${t} &nbsp;·&nbsp; +${st} cada ${b} vueltas`;
 }
 
 function tapTempo(){
@@ -636,9 +698,14 @@ function tapTempo(){
 }
 
 // ── INIT ──
+document.getElementById('zurdoBtn').classList.toggle('on',esZurdo);
+document.getElementById('limbs').classList.toggle('zurdo',esZurdo);
+document.getElementById('tgPulse').classList.toggle('on',playPulse);
+setSound(curSound);
+setBpmUI(bpm);
 buildTabs();
 buildSelector();
-selectRud(1);
+selectRud(curId);
 
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{try{navigator.serviceWorker.register("./sw.js")}catch(e){}});
