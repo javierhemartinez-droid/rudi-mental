@@ -107,7 +107,11 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   transition:all 0.07s;
 }
 .sq.D{color:var(--blue)}.sq.I{color:var(--red)}
-.sq.K{color:var(--gold)}.sq.H{color:var(--emerald)}
+.sq.K{color:var(--gold)}.sq.H{color:var(--emerald)}.sq.B{color:#f0a050}
+.sq.act.B{background:var(--gold-bg)}
+.sq.rest{color:var(--dim);border-style:dotted}
+.sq.combo{flex-direction:column;gap:0;font-size:9px;line-height:1.05;height:auto;min-height:34px;padding:2px 0}
+.sq.combo span.D{color:var(--blue)}.sq.combo span.I{color:var(--red)}.sq.combo span.K{color:var(--gold)}.sq.combo span.B{color:#f0a050}.sq.combo span.H{color:var(--emerald)}
 .sq.act{transform:scale(1.14);border-color:currentColor}
 .sq.act.D{background:var(--blue-bg)}.sq.act.I{background:var(--red-bg)}
 .sq.act.K{background:var(--gold-bg)}.sq.act.H{background:var(--emerald-bg)}
@@ -312,8 +316,8 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 </div>
 
 <script>
-const CATS = ["Warm-ups","Fills Lineales","Independencia"];
-const COL = {"Warm-ups":"#b388ff","Fills Lineales":"#7eb8c8","Independencia":"#e8b86d"};
+const CATS = ["Warm-ups","Fills Lineales","Independencia","Doble Bombo"];
+const COL = {"Warm-ups":"#b388ff","Fills Lineales":"#7eb8c8","Independencia":"#e8b86d","Doble Bombo":"#e07878"};
 
 const R = [
   {id:1,sub:"16",cat:"Warm-ups",name:"Calentamiento Lineal Base",seq:["I","D","K","H","I","D","K","H"],tip:"Fluidez continua. Buscá que la transición de manos a pies sea uniforme, sin baches ni apuros en el tempo."},
@@ -327,11 +331,23 @@ const R = [
   {id:9,sub:"16",cat:"Independencia",name:"Paradiddle con Kick doble",seq:["D","I","K","K","I","D","K","K"],tip:"El diddle de manos se reemplaza por doble bombo (K). Control de pedal al límite."},
   {id:10,sub:"16",cat:"Independencia",name:"Desplazamiento de Hi-Hat",seq:["D","H","I","H","D","H","I","H"],tip:"Las manos alternan mientras el pie izquierdo clava el contratiempo rígido con el Hi-hat."},
   {id:11,sub:"16",cat:"Independencia",name:"Síncopa de Bombo Intercalado",seq:["D","K","I","K","D","I","K","K"],tip:"La mano mantiene el pulso mientras el bombo busca los espacios vacíos generando un quiebre rítmico."},
+  // ── DOBLE BOMBO ── K = pie del bombo principal · B = el otro pie (pedal doble)
+  //    "K+D" = suenan juntos · "-" = silencio
+  {id:12,sub:"8",cat:"Doble Bombo",name:"Singles en Corcheas",seq:["K","B","K","B","K","B","K","B"],tip:"El punto de partida. Los dos pies tienen que sonar exactamente igual de fuerte. Empezá en 60 y no subas hasta que no notes cuál pie es cuál."},
+  {id:13,sub:"16",cat:"Doble Bombo",name:"Singles en Semicorcheas",seq:["K","B","K","B","K","B","K","B","K","B","K","B","K","B","K","B"],tip:"La base del doble bombo. Tobillos sueltos, el movimiento sale del tobillo y no de la rodilla. Escuchá que el pulso caiga siempre con el mismo pie."},
+  {id:14,sub:"16",cat:"Doble Bombo",name:"Liderando con el Pie Débil",seq:["B","K","B","K","B","K","B","K","B","K","B","K","B","K","B","K"],tip:"Lo mismo, pero arrancando con el otro pie. Equilibra los dos lados: casi todos tenemos un pie que manda."},
+  {id:15,sub:"16",cat:"Doble Bombo",name:"Ráfagas de 4",seq:["K","B","K","B","-","-","-","-","K","B","K","B","-","-","-","-"],tip:"Cuatro notas y descanso. Entrená el arranque y el freno: la ráfaga tiene que entrar y salir justo en el tiempo."},
+  {id:16,sub:"16",cat:"Doble Bombo",name:"Galope",seq:["K","B","K","-","K","B","K","-","K","B","K","-","K","B","K","-"],tip:"Semicorchea, semicorchea, corchea: el galope del metal (pa-ta-taa). Mantené el hueco del final bien medido."},
+  {id:17,sub:"16",cat:"Doble Bombo",name:"Galope Invertido",seq:["K","-","B","K","K","-","B","K","K","-","B","K","K","-","B","K"],tip:"Corchea y dos semicorcheas (taa-pa-ta). Más difícil que el galope normal: las dos notas rápidas van al final del tiempo."},
+  {id:18,sub:"16",cat:"Doble Bombo",name:"Dobles por Pie",seq:["K","K","B","B","K","K","B","B","K","K","B","B","K","K","B","B"],tip:"Dos golpes con cada pie (talón-punta o rebote). Desarrolla control y es la base de técnicas como el heel-toe."},
+  {id:19,sub:"8t",cat:"Doble Bombo",name:"Tresillos de Pies",seq:["K","B","K","B","K","B","K","B","K","B","K","B"],tip:"En tresillos el pie que marca el tiempo cambia en cada negra. Excelente para independizar los pies del pulso."},
+  {id:20,sub:"16",cat:"Doble Bombo",name:"Doble Bombo con Backbeat",seq:["K+D","B","K+D","B","K+D+I","B","K+D","B","K+D","B","K+D","B","K+D+I","B","K+D","B"],tip:"Pies en semicorcheas, mano derecha en corcheas (hi-hat o ride) y la izquierda en el 2 y el 4. El groove clásico de doble bombo."},
+  {id:21,sub:"16",cat:"Doble Bombo",name:"Blast Beat Tradicional",seq:["K+D","I","K+D","I","K+D","I","K+D","I"],tip:"Bombo y plato juntos, redoblante en el medio. Arrancá muy lento: a velocidad alta, la clave es que nada se adelante."},
 ];
 
 // Figura de cada nota: 8 = corcheas, 16 = semicorcheas, 16t = seisillos. El BPM es la negra.
-const SUB = {"8":1/2,"16":1/4,"16t":1/6};
-const SUB_NAME = {"8":"Corcheas","16":"Semicorcheas","16t":"Seisillos (tresillos de semicorchea)"};
+const SUB = {"8":1/2,"8t":1/3,"16":1/4,"16t":1/6};
+const SUB_NAME = {"8":"Corcheas","8t":"Tresillos de corchea","16":"Semicorcheas","16t":"Seisillos (tresillos de semicorchea)"};
 
 // ── STATE (se guarda en el teléfono) ──
 const SAVE_KEY="warmup-v2";
@@ -412,16 +428,26 @@ function selectRud(id){
   // Secuencia — aplicar modo zurdo si corresponde
   const seqRow=document.getElementById('seqRow'); seqRow.innerHTML='';
   r.seq.forEach((h,i)=>{
-    const display=esZurdo?swapLimb(h):h;
+    const ls=limbsOf(h).map(x=>esZurdo?swapLimb(x):x);
     const d=document.createElement('div');
-    d.className=`sq ${display}`; d.id=`sq-${i}`; d.textContent=display;
+    d.id=`sq-${i}`;
+    if(!ls.length){ d.className='sq rest'; d.textContent='·'; }
+    else if(ls.length===1){ d.className=`sq ${ls[0]}`; d.textContent=ls[0]; }
+    else { d.className=`sq combo ${ls[0]}`; d.innerHTML=ls.map(x=>`<span class="${x}">${x}</span>`).join(''); }
     seqRow.appendChild(d);
   });
+  // En los ejercicios de doble bombo, el pie del hi-hat pasa a tocar el segundo pedal
+  const dbl = r.seq.some(x=>limbsOf(x).includes('B'));
+  document.querySelector('#limbH .limb-lbl').textContent = dbl ? 'Bombo (2º pedal)' : 'Hi-Hat';
+  document.getElementById('hH').textContent = dbl ? 'B' : 'H';
+  document.querySelector('#limbK .limb-lbl').textContent = dbl ? 'Bombo (pedal 1)' : 'Bombo';
   buildDots('dotsF',r.seq.length);
   buildDots('dotsT',r.seq.length);
   clearLimbs();
 }
 
+// Un paso puede tener varias extremidades juntas ("K+D") o ser silencio ("-")
+const limbsOf = step => step==='-' ? [] : step.split('+');
 function swapLimb(h){
   // Solo se invierten las manos. El bombo sigue siendo bombo y el hi-hat sigue
   // siendo hi-hat: lo que cambia es el pie que los toca (ver grid de extremidades).
@@ -472,9 +498,9 @@ function togglePulse(){ playPulse=!playPulse; persist(); document.getElementById
 function kitSound(limb,time,acc){
   const c=ctx(); time=Math.max(time,c.currentTime);
   const v=acc?1:0.7;
-  if(limb==='K'){            // bombo: seno que cae de 150 a 45 Hz
+  if(limb==='K'||limb==='B'){  // bombo: seno que cae de 150 a 45 Hz (el 2º pedal, un poco más grave)
     const o=c.createOscillator(),g=c.createGain();
-    o.frequency.setValueAtTime(150,time); o.frequency.exponentialRampToValueAtTime(45,time+0.12);
+    o.frequency.setValueAtTime(limb==='B'?135:150,time); o.frequency.exponentialRampToValueAtTime(limb==='B'?42:45,time+0.12);
     g.gain.setValueAtTime(0.9*v,time); g.gain.exponentialRampToValueAtTime(0.001,time+0.28);
     o.connect(g);g.connect(c.destination);o.start(time);o.stop(time+0.3);
   } else if(limb==='H'){     // hi-hat cerrado con el pie: ruido agudo y corto
@@ -545,7 +571,7 @@ function tick(time,acc){
 }
 
 // ── SCHEDULER ──
-const LIMB_CLASS={D:['hD','ld'],I:['hI','li'],K:['hK','lk'],H:['hH','lh']};
+const LIMB_CLASS={D:['hD','ld'],I:['hI','li'],K:['hK','lk'],H:['hH','lh'],B:['hH','lk']};
 function sched(){
   const c=ctx();
   const r=R.find(x=>x.id===curId); if(!r) return;
@@ -557,8 +583,11 @@ function sched(){
     const step=SUB[r.sub]||0.25;       // figura de cada nota, en negras
     const spb=spq*step;
     const bi=beat%len;
-    let limb=r.seq[bi]; if(esZurdo) limb=swapLimb(limb);
-    if(curSound==='kit') kitSound(limb,nextBeat,bi===0); else tick(nextBeat,bi===0);
+    const stepLimbs=limbsOf(r.seq[bi]).map(x=>esZurdo?swapLimb(x):x);
+    stepLimbs.forEach((limb,j)=>{
+      if(curSound==='kit') kitSound(limb,nextBeat,bi===0);
+      else if(j===0) tick(nextBeat,bi===0);
+    });
     // pulso en cada negra (también cuando el patrón no cierra en tiempos enteros)
     if(playPulse){
       for(let k=Math.ceil(posBeats-1e-6); k<posBeats+step-1e-6; k++) pulse(nextBeat+(k-posBeats)*spq, k%4===0);
@@ -573,8 +602,10 @@ function sched(){
         document.querySelectorAll('.sq.act').forEach(e=>e.classList.remove('act'));
         const e=document.getElementById(`sq-${b}`); if(e) e.classList.add('act');
         clearLimbs();
-        let h=rr.seq[b]; if(esZurdo) h=swapLimb(h);
-        const lc=LIMB_CLASS[h]; if(lc) document.getElementById(lc[0]).className='hb '+lc[1];
+        limbsOf(rr.seq[b]).forEach(x=>{
+          const h=esZurdo?swapLimb(x):x;
+          const lc=LIMB_CLASS[h]; if(lc) document.getElementById(lc[0]).className='hb '+lc[1];
+        });
         if(curMode==='train'){
           const s0=parseInt(document.getElementById('tStart').value)||60;
           const t0=parseInt(document.getElementById('tTarget').value)||120;
